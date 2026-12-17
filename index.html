@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1512">
+<title>Lista de Compras</title>
+<meta name="description" content="Lista de compras simples e rápida: categorias, total estimado e várias listas salvas no celular.">
+<meta property="og:title" content="Lista de Compras">
+<meta property="og:description" content="Monte sua lista, marque o que já pegou e veja o total estimado.">
+<style>
+  :root{
+    --bg:#0b1512; --bg2:#0f1f19; --card:#14261f; --card2:#1a3027;
+    --line:#24443a; --text:#eef7f2; --muted:#9db8ab; --green:#22c55e;
+    --green2:#16a34a; --yellow:#facc15; --red:#f87171; --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{background:
+    radial-gradient(700px 380px at 85% -80px, rgba(34,197,94,.22), transparent 60%),
+    radial-gradient(600px 340px at -10% 10%, rgba(250,204,21,.10), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+    min-height:100dvh}
+  .wrap{max-width:640px;margin:0 auto;padding:14px 14px 110px}
+  header{display:flex;align-items:center;gap:12px;padding:6px 2px 12px}
+  .logo{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;
+    background:linear-gradient(145deg,#22c55e,#15803d);box-shadow:0 10px 24px rgba(34,197,94,.35)}
+  h1{font-size:24px;margin:0;line-height:1.1}
+  .sub{color:var(--muted);font-size:13px;margin-top:3px}
+  .icon-btn{margin-left:auto;width:52px;height:52px;border-radius:16px;border:1px solid var(--line);
+    background:var(--card);color:var(--text);font-size:22px;cursor:pointer}
+  .icon-btn:active{transform:scale(.96)}
+  /* listas */
+  .lists{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .lists::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);
+    border-radius:999px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;min-height:48px}
+  .chip.active{background:linear-gradient(145deg,#22c55e,#16a34a);border-color:#22c55e;color:#04120a}
+  .chip.new{border-style:dashed;color:var(--green)}
+  .list-tools{display:flex;gap:8px;margin:0 0 12px}
+  .tool{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:12px;padding:10px;font-size:13px;cursor:pointer;min-height:44px}
+  /* resumo */
+  .summary{background:linear-gradient(150deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .totals{display:flex;gap:12px}
+  .total{flex:1}
+  .total .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .total .value{font-size:26px;font-weight:800;margin-top:2px}
+  .total.bought .value{color:var(--green)}
+  .progress{height:12px;background:#0a120f;border:1px solid var(--line);border-radius:999px;
+    overflow:hidden;margin-top:14px}
+  .progress>div{height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg,#16a34a,#4ade80);transition:width .35s ease}
+  .progress-text{color:var(--muted);font-size:13px;margin-top:7px}
+  /* adicionar */
+  .add-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin-bottom:14px}
+  .add-main{display:flex;gap:10px}
+  input,select{width:100%;background:#0a1712;border:1px solid var(--line);color:var(--text);
+    border-radius:14px;padding:14px;font-size:17px;min-height:54px;outline:none}
+  input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+  #itemName{flex:1;font-size:18px}
+  .add-btn{flex:0 0 58px;border:none;border-radius:14px;cursor:pointer;font-size:30px;font-weight:800;
+    color:#04120a;background:linear-gradient(145deg,#4ade80,#16a34a);min-height:54px}
+  .add-btn:active{transform:scale(.96)}
+  .quick{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+  .quick::-webkit-scrollbar{display:none}
+  .quick button{flex:0 0 auto;border:1px solid var(--line);background:#0e2018;color:var(--text);
+    border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px}
+  .quick button:active{background:#14532d}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .fields label{color:var(--muted);font-size:12px;display:block;margin:0 0 5px 2px;
+    text-transform:uppercase;letter-spacing:.05em}
+  .search{margin-bottom:12px}
+  /* grupos e itens */
+  .group{margin-bottom:16px}
+  .group-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;
+    letter-spacing:.02em;margin:4px 2px 9px;color:#c9e7d6}
+  .group-title .count{margin-left:auto;color:var(--muted);font-size:13px;font-weight:600}
+  .item{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:11px 12px;margin-bottom:9px}
+  .item.done{opacity:.62}
+  .check{flex:0 0 50px;width:50px;height:50px;border-radius:14px;border:2px solid var(--line);
+    background:#0a1712;color:#04120a;font-size:26px;font-weight:900;cursor:pointer;display:grid;place-items:center}
+  .item.done .check{background:var(--green);border-color:var(--green)}
+  .item-main{flex:1;min-width:0;cursor:pointer;padding:4px 0}
+  .item-name{font-size:17px;font-weight:700;word-break:break-word}
+  .item.done .item-name{text-decoration:line-through}
+  .item-meta{color:var(--muted);font-size:13px;margin-top:2px}
+  .item-meta .price{color:var(--yellow);font-weight:700}
+  .qty{display:flex;align-items:center;gap:4px}
+  .qty button{width:40px;height:48px;border-radius:12px;border:1px solid var(--line);
+    background:#0e2018;color:var(--text);font-size:21px;cursor:pointer}
+  .qty .n{min-width:30px;text-align:center;font-weight:800;font-size:16px}
+  .del{flex:0 0 44px;width:44px;height:50px;border:none;background:transparent;color:var(--red);
+    font-size:20px;cursor:pointer;border-radius:12px}
+  .empty{text-align:center;padding:38px 20px;background:var(--card);border:1px dashed var(--line);
+    border-radius:var(--radius);color:var(--muted)}
+  .empty .big{font-size:52px;margin-bottom:10px}
+  .empty b{color:var(--text);font-size:18px;display:block;margin-bottom:6px}
+  .actions{display:flex;gap:10px;margin-top:6px}
+  .actions button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
+  .actions button.danger{color:var(--red)}
+  .share-bar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,transparent,rgba(6,12,10,.94) 30%)}
+  .share-bar .inner{max-width:640px;margin:0 auto}
+  .share-btn{width:100%;min-height:60px;border:none;border-radius:16px;cursor:pointer;
+    font-size:18px;font-weight:800;color:#04120a;background:linear-gradient(145deg,#4ade80,#16a34a);
+    box-shadow:0 12px 28px rgba(34,197,94,.35)}
+  .share-btn:active{transform:scale(.985)}
+  /* toast */
+  .toast{position:fixed;left:14px;right:14px;bottom:96px;max-width:612px;margin:0 auto;z-index:40;
+    background:#10241b;border:1px solid var(--green);border-radius:14px;padding:13px 15px;
+    display:none;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);font-size:15px}
+  .toast.show{display:flex}
+  .toast button{margin-left:auto;border:none;background:var(--green);color:#04120a;font-weight:800;
+    border-radius:10px;padding:11px 16px;font-size:15px;cursor:pointer;min-height:44px}
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:50;display:none;
+    align-items:flex-end;justify-content:center}
+  .modal-bg.show{display:flex}
+  .modal{width:100%;max-width:640px;background:var(--card2);border:1px solid var(--line);
+    border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom))}
+  .modal h2{margin:0 0 14px;font-size:20px}
+  .modal .row{display:flex;gap:10px;margin-top:16px}
+  .modal .row button{flex:1;min-height:56px;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer}
+  .btn-save{border:none;color:#04120a;background:linear-gradient(145deg,#4ade80,#16a34a)}
+  .btn-cancel{border:1px solid var(--line);background:transparent;color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🛒</div>
+    <div>
+      <h1>Lista de Compras</h1>
+      <div class="sub">Rápida no mercado, salva no seu celular</div>
+    </div>
+    <button class="icon-btn" id="shareTop" aria-label="Compartilhar lista">↗</button>
+  </header>
+
+  <nav class="lists" id="listsBar" aria-label="Suas listas"></nav>
+  <div class="list-tools">
+    <button class="tool" id="renameList">✏️ Renomear lista</button>
+    <button class="tool" id="deleteList">🗑️ Excluir lista</button>
+  </div>
+
+  <section class="summary" aria-label="Resumo da lista">
+    <div class="totals">
+      <div class="total"><div class="label">Total estimado</div><div class="value" id="totalAll">R$ 0,00</div></div>
+      <div class="total bought"><div class="label">Já no carrinho</div><div class="value" id="totalBought">R$ 0,00</div></div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="progress-text" id="progressText">Nenhum item ainda</div>
+  </section>
+
+  <section class="add-card" aria-label="Adicionar item">
+    <div class="add-main">
+      <input id="itemName" type="text" placeholder="O que você precisa comprar?" autocomplete="off"
+             enterkeyhint="done" list="suggestions">
+      <datalist id="suggestions"></datalist>
+      <button class="add-btn" id="addBtn" aria-label="Adicionar item">+</button>
+    </div>
+    <div class="quick" id="quickRow" aria-label="Itens frequentes"></div>
+    <div class="fields">
+      <div><label for="itemQty">Quantidade</label><input id="itemQty" type="number" min="0" step="any" value="1" inputmode="decimal"></div>
+      <div><label for="itemUnit">Unidade</label>
+        <select id="itemUnit"><option value="un">unidade</option><option value="kg">kg</option>
+        <option value="g">g</option><option value="L">litro</option><option value="ml">ml</option>
+        <option value="pct">pacote</option><option value="cx">caixa</option><option value="dz">dúzia</option></select></div>
+      <div><label for="itemPrice">Preço est. (R$)</label><input id="itemPrice" type="text" placeholder="0,00" inputmode="decimal"></div>
+      <div><label for="itemCat">Categoria</label><select id="itemCat"></select></div>
+    </div>
+  </section>
+
+  <input class="search" id="search" type="search" placeholder="🔎 Buscar na lista..." autocomplete="off">
+
+  <main id="groups"></main>
+
+  <div class="actions">
+    <button id="clearBought">Limpar comprados</button>
+    <button id="clearList" class="danger">Limpar lista</button>
+  </div>
+</div>
+
+<div class="share-bar"><div class="inner">
+  <button class="share-btn" id="shareBtn">📤 Compartilhar lista</button>
+</div></div>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastBtn">Desfazer</button></div>
+
+<div class="modal-bg" id="editBg">
+  <div class="modal" role="dialog" aria-label="Editar item">
+    <h2>Editar item</h2>
+    <label style="color:var(--muted);font-size:12px">NOME</label>
+    <input id="editName" type="text" autocomplete="off">
+    <div class="fields">
+      <div><label for="editQty">Quantidade</label><input id="editQty" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div><label for="editUnit">Unidade</label>
+        <select id="editUnit"><option value="un">unidade</option><option value="kg">kg</option>
+        <option value="g">g</option><option value="L">litro</option><option value="ml">ml</option>
+        <option value="pct">pacote</option><option value="cx">caixa</option><option value="dz">dúzia</option></select></div>
+      <div><label for="editPrice">Preço est. (R$)</label><input id="editPrice" type="text" placeholder="0,00" inputmode="decimal"></div>
+      <div><label for="editCat">Categoria</label><select id="editCat"></select></div>
+    </div>
+    <div class="row">
+      <button class="btn-cancel" id="editCancel">Cancelar</button>
+      <button class="btn-save" id="editSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const CATEGORIES = [
+  {name:"Hortifruti", icon:"🥬"}, {name:"Açougue/Frios", icon:"🥩"},
+  {name:"Mercearia", icon:"🍚"}, {name:"Bebidas", icon:"🥤"},
+  {name:"Limpeza", icon:"🧽"}, {name:"Higiene", icon:"🧴"}, {name:"Outros", icon:"🛍️"}
+];
+const QUICK = [
+  ["Arroz","Mercearia"],["Feijão","Mercearia"],["Leite","Açougue/Frios"],["Ovos","Açougue/Frios"],
+  ["Pão","Mercearia"],["Café","Mercearia"],["Açúcar","Mercearia"],["Frango","Açougue/Frios"],
+  ["Banana","Hortifruti"],["Tomate","Hortifruti"],["Papel higiênico","Higiene"],["Detergente","Limpeza"]
+];
+const SUGGESTIONS = ["Arroz","Feijão","Macarrão","Farinha de trigo","Açúcar","Sal","Óleo","Café","Leite","Queijo","Presunto","Manteiga","Ovos","Frango","Carne moída","Peixe","Banana","Maçã","Laranja","Tomate","Cebola","Alho","Batata","Cenoura","Alface","Pão","Biscoito","Refrigerante","Suco","Cerveja","Água mineral","Detergente","Sabão em pó","Amaciante","Água sanitária","Papel higiênico","Sabonete","Shampoo","Creme dental","Desodorante","Fralda","Ração","Azeite","Molho de tomate","Milho","Ervilha","Atum","Chocolate","Iogurte"];
+const GUESS = [
+  [/banana|maçã|maca|laranja|tomate|cebola|alho|batata|cenoura|alface|limão|limao|melancia|abacaxi|uva|manga|verdura|fruta|cheiro|coentro|salsa|pimentão|pimentao|abóbora|abobora|mandioca|aipim/i,"Hortifruti"],
+  [/frango|carne|peixe|queijo|presunto|leite|ovo|manteiga|iogurte|requeijão|requeijao|linguiça|linguica|salsicha|bacon|peru|atum fresco|camarão|camarao/i,"Açougue/Frios"],
+  [/refrigerante|suco|cerveja|água|agua|vinho|energético|energetico|chá|cha |guaraná|guarana/i,"Bebidas"],
+  [/detergente|sabão|sabao|amaciante|sanitária|sanitaria|desinfetante|esponja|limpeza|multiuso|cloro/i,"Limpeza"],
+  [/papel higiênico|papel higienico|sabonete|shampoo|creme dental|desodorante|fralda|absorvente|escova|barbeador|protetor/i,"Higiene"],
+  [/arroz|feijão|feijao|macarrão|macarrao|farinha|açúcar|acucar|sal|óleo|oleo|café|cafe|pão|pao|biscoito|molho|milho|ervilha|azeite|chocolate|aveia|granola/i,"Mercearia"]
+];
+const KEY = "lista-de-compras-v1";
+let memoryFallback = null;
+const store = {
+  get(){ try{ return localStorage.getItem(KEY); }catch(e){ return memoryFallback; } },
+  set(v){ try{ localStorage.setItem(KEY,v); }catch(e){ memoryFallback = v; } }
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+let state = load();
+let editingId = null, undoData = null, undoTimer = null;
+
+function defaultState(){
+  const l = {id:uid(), name:"Mercado", items:[]};
+  return {lists:[l], activeId:l.id};
+}
+function load(){
+  try{
+    const raw = store.get();
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    if(!s || !Array.isArray(s.lists) || !s.lists.length) return defaultState();
+    if(!s.lists.some(l=>l.id===s.activeId)) s.activeId = s.lists[0].id;
+    s.lists.forEach(l=>{ if(!Array.isArray(l.items)) l.items=[]; });
+    return s;
+  }catch(e){ return defaultState(); }
+}
+function save(){ store.set(JSON.stringify(state)); }
+function activeList(){ return state.lists.find(l=>l.id===state.activeId) || state.lists[0]; }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function money(v){ return "R$ " + Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function parsePrice(v){
+  if(typeof v === "number") return isFinite(v) ? v : 0;
+  const n = parseFloat(String(v||"").replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));
+  return isFinite(n) && n > 0 ? n : 0;
+}
+function fmtQty(q){ return Number(q).toLocaleString("pt-BR",{maximumFractionDigits:3}); }
+function guessCategory(name){
+  for(const [re,cat] of GUESS) if(re.test(name)) return cat;
+  return "Outros";
+}
+const $ = id => document.getElementById(id);
+
+function addItem(name, opts){
+  opts = opts || {};
+  name = String(name||"").trim();
+  if(!name) return null;
+  const item = {
+    id: uid(), name,
+    qty: Math.max(0, Number(opts.qty) || 1),
+    unit: opts.unit || "un",
+    price: parsePrice(opts.price),
+    cat: CATEGORIES.some(c=>c.name===opts.cat) ? opts.cat : guessCategory(name),
+    done:false, created:Date.now()
+  };
+  activeList().items.push(item);
+  save(); render();
+  return item;
+}
+function toggleItem(id){
+  const it = activeList().items.find(i=>i.id===id);
+  if(it){ it.done = !it.done; save(); render(); }
+  return it;
+}
+function changeQty(id, delta){
+  const it = activeList().items.find(i=>i.id===id);
+  if(!it) return;
+  it.qty = Math.max(0, Math.round((it.qty + delta) * 1000) / 1000);
+  save(); render();
+}
+function deleteItem(id){
+  const list = activeList();
+  const idx = list.items.findIndex(i=>i.id===id);
+  if(idx < 0) return;
+  const [removed] = list.items.splice(idx,1);
+  undoData = {listId:list.id, item:removed, index:idx};
+  save(); render(); showUndo('"' + removed.name + '" excluído');
+}
+function undoDelete(){
+  if(!undoData) return;
+  const list = state.lists.find(l=>l.id===undoData.listId);
+  if(list) list.items.splice(Math.min(undoData.index, list.items.length), 0, undoData.item);
+  undoData = null; hideToast(); save(); render();
+}
+function showUndo(text){
+  $("toastText").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideToast, 6000);
+}
+function hideToast(){ $("toast").classList.remove("show"); }
+function totals(list){
+  list = list || activeList();
+  let all = 0, bought = 0, doneCount = 0;
+  for(const it of list.items){
+    const v = it.qty * it.price;
+    all += v;
+    if(it.done){ bought += v; doneCount++; }
+  }
+  return {all, bought, doneCount, count:list.items.length};
+}
+function buildShareText(){
+  const list = activeList();
+  const t = totals(list);
+  const lines = ["🛒 " + list.name, ""];
+  for(const cat of CATEGORIES){
+    const items = list.items.filter(i=>i.cat===cat.name && !i.done);
+    if(!items.length) continue;
+    lines.push(cat.icon + " " + cat.name);
+    for(const it of items){
+      let line = "• " + it.name + " — " + fmtQty(it.qty) + " " + it.unit;
+      if(it.price > 0) line += " (" + money(it.qty * it.price) + ")";
+      lines.push(line);
+    }
+    lines.push("");
+  }
+  const pending = list.items.filter(i=>!i.done).length;
+  if(!pending) lines.push("Tudo comprado! ✅", "");
+  lines.push("Total estimado: " + money(t.all));
+  return lines.join("\n").trim();
+}
+async function shareList(){
+  const text = buildShareText();
+  if(navigator.share){
+    try{ await navigator.share({title:"Lista de Compras", text}); return "shared"; }
+    catch(e){ if(e && e.name === "AbortError") return "cancelled"; }
+  }
+  try{
+    await navigator.clipboard.writeText(text);
+    showUndo("Lista copiada! Cole no WhatsApp 📋");
+    $("toastBtn").textContent = "OK";
+    return "copied";
+  }catch(e){
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    return "whatsapp";
+  }
+}
+
+function renderLists(){
+  $("listsBar").innerHTML = state.lists.map(l =>
+    '<button class="chip' + (l.id===state.activeId ? " active" : "") + '" data-list="' + l.id + '">' +
+    esc(l.name) + (l.items.length ? " · " + l.items.filter(i=>!i.done).length : "") + "</button>"
+  ).join("") + '<button class="chip new" id="newList">+ Nova lista</button>';
+  document.querySelectorAll("[data-list]").forEach(b => b.onclick = () => {
+    state.activeId = b.getAttribute("data-list"); save(); render();
+  });
+  $("newList").onclick = () => {
+    const name = prompt("Nome da nova lista (ex.: Feira, Farmácia):", "");
+    if(name && name.trim()){
+      const l = {id:uid(), name:name.trim(), items:[]};
+      state.lists.push(l); state.activeId = l.id; save(); render();
+    }
+  };
+}
+function render(){
+  renderLists();
+  const list = activeList();
+  const t = totals(list);
+  $("totalAll").textContent = money(t.all);
+  $("totalBought").textContent = money(t.bought);
+  const pct = t.count ? Math.round(t.doneCount / t.count * 100) : 0;
+  $("progressBar").style.width = pct + "%";
+  $("progressText").textContent = t.count
+    ? t.doneCount + " de " + t.count + " itens comprados (" + pct + "%)"
+    : "Nenhum item ainda — adicione o primeiro acima 👆";
+
+  const q = $("search").value.trim().toLowerCase();
+  const visible = list.items.filter(i => !q || i.name.toLowerCase().includes(q));
+  if(!list.items.length){
+    $("groups").innerHTML = '<div class="empty"><div class="big">🧺</div><b>Sua lista está vazia</b>' +
+      "Digite um item ali em cima e toque no + , ou toque em um item frequente para adicionar rapidinho.</div>";
+    return;
+  }
+  if(!visible.length){
+    $("groups").innerHTML = '<div class="empty"><div class="big">🔎</div><b>Nada encontrado</b>' +
+      "Nenhum item com esse nome nesta lista.</div>";
+    return;
+  }
+  let html = "";
+  for(const cat of CATEGORIES){
+    const items = visible.filter(i=>i.cat===cat.name)
+      .sort((a,b)=>(a.done-b.done) || (a.created-b.created));
+    if(!items.length) continue;
+    const pend = items.filter(i=>!i.done).length;
+    html += '<section class="group"><div class="group-title">' + cat.icon + " " + esc(cat.name) +
+      '<span class="count">' + pend + " pendente" + (pend===1?"":"s") + "</span></div>";
+    for(const it of items){
+      html += '<div class="item' + (it.done ? " done" : "") + '">' +
+        '<button class="check" data-toggle="' + it.id + '" aria-label="Marcar comprado">' + (it.done ? "✓" : "") + "</button>" +
+        '<div class="item-main" data-edit="' + it.id + '"><div class="item-name">' + esc(it.name) + "</div>" +
+        '<div class="item-meta">' + fmtQty(it.qty) + " " + esc(it.unit) +
+        (it.price > 0 ? ' · <span class="price">' + money(it.qty * it.price) + "</span>" +
+          (it.qty !== 1 ? " (" + money(it.price) + " cada)" : "") : "") +
+        " · toque para editar</div></div>" +
+        '<div class="qty"><button data-minus="' + it.id + '" aria-label="Diminuir">−</button>' +
+        '<span class="n">' + fmtQty(it.qty) + '</span>' +
+        '<button data-plus="' + it.id + '" aria-label="Aumentar">+</button></div>' +
+        '<button class="del" data-del="' + it.id + '" aria-label="Excluir">🗑️</button></div>';
+    }
+    html += "</section>";
+  }
+  $("groups").innerHTML = html;
+  document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=()=>toggleItem(b.getAttribute("data-toggle")));
+  document.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>changeQty(b.getAttribute("data-plus"),1));
+  document.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>changeQty(b.getAttribute("data-minus"),-1));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteItem(b.getAttribute("data-del")));
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.getAttribute("data-edit")));
+}
+function openEdit(id){
+  const it = activeList().items.find(i=>i.id===id);
+  if(!it) return;
+  editingId = id;
+  $("editName").value = it.name;
+  $("editQty").value = it.qty;
+  $("editUnit").value = it.unit;
+  $("editPrice").value = it.price ? String(it.price).replace(".",",") : "";
+  $("editCat").value = it.cat;
+  $("editBg").classList.add("show");
+}
+function closeEdit(){ editingId = null; $("editBg").classList.remove("show"); }
+function saveEdit(){
+  const it = activeList().items.find(i=>i.id===editingId);
+  if(!it) return closeEdit();
+  const name = $("editName").value.trim();
+  if(name) it.name = name;
+  it.qty = Math.max(0, Number($("editQty").value) || 0);
+  it.unit = $("editUnit").value;
+  it.price = parsePrice($("editPrice").value);
+  it.cat = $("editCat").value;
+  closeEdit(); save(); render();
+}
+function submitAdd(){
+  const name = $("itemName").value.trim();
+  if(!name){ $("itemName").focus(); return; }
+  addItem(name, {
+    qty: Number($("itemQty").value) || 1,
+    unit: $("itemUnit").value,
+    price: $("itemPrice").value,
+    cat: $("itemCat").value
+  });
+  $("itemName").value = ""; $("itemPrice").value = ""; $("itemQty").value = 1;
+  $("itemCat").value = "Outros";
+  $("itemName").focus();
+}
+function init(){
+  const catOptions = CATEGORIES.map(c=>'<option value="' + c.name + '">' + c.icon + " " + c.name + "</option>").join("");
+  $("itemCat").innerHTML = catOptions;
+  $("editCat").innerHTML = catOptions;
+  $("itemCat").value = "Outros";
+  $("suggestions").innerHTML = SUGGESTIONS.map(s=>'<option value="' + esc(s) + '">').join("");
+  $("quickRow").innerHTML = QUICK.map(([n])=>'<button type="button" data-quick="' + esc(n) + '">+ ' + esc(n) + "</button>").join("");
+  document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{
+    const found = QUICK.find(([n])=>n===b.getAttribute("data-quick"));
+    addItem(found[0], {cat:found[1]});
+  });
+  $("addBtn").onclick = submitAdd;
+  $("itemName").addEventListener("keydown", e=>{ if(e.key === "Enter") submitAdd(); });
+  $("itemName").addEventListener("input", e=>{
+    const g = guessCategory(e.target.value);
+    if(g !== "Outros") $("itemCat").value = g;
+  });
+  $("search").addEventListener("input", render);
+  $("shareBtn").onclick = shareList;
+  $("shareTop").onclick = shareList;
+  $("toastBtn").onclick = ()=>{ if(undoData) undoDelete(); else hideToast(); };
+  $("editCancel").onclick = closeEdit;
+  $("editSave").onclick = saveEdit;
+  $("editBg").addEventListener("click", e=>{ if(e.target === $("editBg")) closeEdit(); });
+  $("clearBought").onclick = ()=>{
+    const list = activeList();
+    if(!list.items.some(i=>i.done)) return;
+    list.items = list.items.filter(i=>!i.done);
+    save(); render();
+  };
+  $("clearList").onclick = ()=>{
+    const list = activeList();
+    if(!list.items.length) return;
+    if(confirm('Apagar todos os itens da lista "' + list.name + '"?')){
+      list.items = []; save(); render();
+    }
+  };
+  $("renameList").onclick = ()=>{
+    const list = activeList();
+    const name = prompt("Novo nome da lista:", list.name);
+    if(name && name.trim()){ list.name = name.trim(); save(); render(); }
+  };
+  $("deleteList").onclick = ()=>{
+    const list = activeList();
+    if(state.lists.length === 1){
+      if(confirm('Esta é sua única lista. Apagar todos os itens de "' + list.name + '"?')){
+        list.items = []; save(); render();
+      }
+      return;
+    }
+    if(confirm('Excluir a lista "' + list.name + '" e todos os itens dela?')){
+      state.lists = state.lists.filter(l=>l.id!==list.id);
+      state.activeId = state.lists[0].id;
+      save(); render();
+    }
+  };
+  render();
+}
+window.ListaCompras = {
+  getState:()=>state, activeList, addItem, toggleItem, changeQty, deleteItem,
+  undoDelete, totals, buildShareText, money, parsePrice, guessCategory, openEdit, saveEdit, render,
+  reload:()=>{ state = load(); render(); return state; }
+};
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
